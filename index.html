@@ -3,111 +3,144 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simple Trap System</title>
+<title>Trap Generator</title>
+<!-- the house style shared by Duckweed's D&D Tools: fonts in fonts/, both themes, the top bar (a copy of Dungeon-Maker's) -->
+<link rel="stylesheet" href="aeldara.css">
+<script src="aeldara.js"></script>
 <style>
-  :root {
-    --parch: #f4ead2;
-    --parch-dark: #e6d6ae;
-    --ink: #2b1d14;
-    --red: #7a1f12;
-    --gold: #b58a2e;
-    --green: #2f6b3a;
-    --muted: #6b5a48;
-  }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: Georgia, "Times New Roman", serif;
-    color: var(--ink);
-    background: #3a2a1e radial-gradient(circle at 50% 0%, #5a4330 0%, #2a1d14 70%) fixed;
-    min-height: 100vh;
-    padding: 24px 12px 48px;
-  }
-  .page {
-    max-width: 860px;
-    margin: 0 auto;
-    background: var(--parch);
-    border: 3px solid var(--gold);
-    border-radius: 6px;
-    box-shadow: 0 10px 40px rgba(0,0,0,.5);
-    padding: 28px 32px 32px;
-  }
-  h1 {
-    font-variant: small-caps;
-    color: var(--red);
-    margin: 0 0 4px;
-    font-size: 2rem;
-    border-bottom: 2px solid var(--gold);
-    padding-bottom: 6px;
-  }
-  .byline { color: var(--muted); font-size: .9rem; margin: 0 0 20px; }
-  h2 { font-variant: small-caps; color: var(--red); margin: 0 0 10px; font-size: 1.35rem; }
-  h3 { font-variant: small-caps; color: var(--red); margin: 18px 0 6px; font-size: 1.1rem; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: var(--font-text); font-size: 17px; line-height: 1.4; color: var(--ink); background: var(--stock); -webkit-font-smoothing: antialiased; }
+  .hidden { display: none !important; }
 
-  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 22px; }
-  button.click {
-    font-family: inherit; font-size: 1.6rem; font-weight: bold; letter-spacing: 2px;
-    color: var(--parch); background: var(--red);
-    border: 2px solid var(--gold); border-radius: 6px;
-    padding: 12px 32px; cursor: pointer;
-    box-shadow: 0 4px 0 #4a120a;
-  }
-  button.click:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a120a; }
+  /* two panes, like the other tools: the choice and the rules on the left, the trap in the double gold frame on the right */
+  .app { display: grid; grid-template-columns: 440px minmax(0, 1fr); min-height: calc(100vh - var(--suite-bar)); }
+  .settings { display: flex; flex-direction: column; gap: 24px; padding: 24px 28px; background: var(--paper); border-right: 1px solid var(--tint); }
+  .stage { display: flex; flex-direction: column; min-width: 0; padding: 24px 28px; background: var(--paper); }
+
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; color: var(--heading); }
+  h1 { margin: 0; font-size: 34px; line-height: 1.1; }
+  h2 { margin: 0 0 12px; padding-bottom: 6px; font-size: 24px; border-bottom: var(--stroke-section) solid var(--gold); }
+  h3 { margin: 22px 0 8px; padding-bottom: 4px; font-size: 22px; border-bottom: var(--stroke-section) solid var(--gold); }
+  .byline { margin: 4px 0 0; font-family: var(--font-fell); font-style: italic; font-size: 16px; color: var(--muted); }
+  .settings p { margin: 0 0 10px; }
+  .settings strong { color: var(--heading); font-weight: 600; }
+
+  label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
   select {
-    font-family: inherit; font-size: 1rem; padding: 8px 10px;
-    border: 1px solid var(--gold); border-radius: 4px; background: #fffaf0; color: var(--ink);
+    width: 100%; height: var(--tap); margin: 0; padding: 0 30px 0 12px; font: inherit; font-weight: 400; color: var(--ink);
+    background: var(--field); border: 1px solid var(--write-in); appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(135deg, transparent 50%, var(--heading) 50%), linear-gradient(225deg, transparent 50%, var(--heading) 50%);
+    background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat;
   }
+  select option { color: var(--ink); background: var(--paper); }
+  select:focus-visible, button.click:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  button.click { height: var(--tap); margin: 0; padding: 0 28px; font-family: var(--font-display); font-size: 22px; color: var(--on-fill); background: var(--fill); border: 1px solid var(--fill); cursor: pointer; }
+  button.click:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); }
 
-  .card {
-    background: #fffaf0; border: 2px solid var(--gold); border-radius: 6px;
-    padding: 20px 22px; margin-bottom: 22px;
-  }
-  .hidden { display: none; }
-  .trap-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
-  .trap-name { font-size: 2rem; font-variant: small-caps; color: var(--red); margin: 0; }
-  .roll-tag { color: var(--muted); }
+  .sheet-top { display: flex; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; margin: 0 0 18px; padding-bottom: 10px; border-bottom: var(--stroke-chapter) solid var(--gold); }
+  .frame { flex: 1 0 auto; display: flex; flex-direction: column; border: var(--stroke-frame-outer) solid var(--gold); padding: var(--space-frame-inset); }
+  .sheet { flex: 1 0 auto; padding: 28px 36px; background: var(--sheet); border: var(--stroke-frame-inner) solid var(--gold); }
+  #result { margin-bottom: 36px; }
 
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
-  .stat { background: var(--parch); border: 1px solid var(--parch-dark); border-radius: 4px; padding: 10px 12px; }
-  .stat .label { font-size: .75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-  .stat .value { font-size: 1.25rem; font-weight: bold; }
+  .trap-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 8px; border-bottom: var(--stroke-section) solid var(--gold); }
+  .trap-name { margin: 0; padding: 0; border: 0; font-size: 30px; line-height: 1.1; }
+  .roll-tag { font-family: var(--font-fell); font-style: italic; color: var(--muted); }
 
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--parch-dark); vertical-align: top; }
-  th { font-variant: small-caps; color: var(--red); }
-  tr.highlight td { background: #f3e3b8; font-weight: bold; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 24px; margin: 16px 0 0; }
+  .stat .label { font-size: 15px; color: var(--muted); }
+  .stat .value { font-size: 20px; font-weight: 600; }
 
-  .adv { color: var(--green); font-weight: bold; }
-  .dis { color: var(--red); font-weight: bold; }
-  .norm { color: var(--muted); font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { font-family: var(--font-display); font-weight: 400; font-size: 16px; color: var(--heading); border-bottom: 1px solid var(--write-in); }
+  tbody tr:nth-child(odd) td { background: var(--tint2); }
+  tbody tr.highlight td { font-weight: 600; color: var(--heading); background: var(--tint); }
+  tbody tr.highlight td:first-child::after { content: ' \25C6'; font-size: 11px; color: var(--gold); }
+  .wide { overflow-x: auto; }
 
-  .condition { background: #f6e1db; border-left: 4px solid var(--red); padding: 10px 14px; border-radius: 0 4px 4px 0; }
-  .condition strong { color: var(--red); }
+  /* what a reaction does, in words: a gold diamond marks the good one */
+  .adv { color: var(--heading); font-weight: 600; }
+  .adv::before { content: '\25C6  '; font-size: 12px; color: var(--gold); }
+  .dis { color: var(--alert); font-weight: 600; }
+  .norm { color: var(--muted); }
 
-  .gaps { background: #efe8d8; border: 1px dashed var(--muted); border-radius: 4px; padding: 10px 14px; font-size: .95rem; }
+  .condition { padding: 10px 14px; background: var(--quote-fill); border-left: 3pt solid var(--wine); }
+  .condition strong { color: var(--heading); }
+  .gaps { padding: 10px 14px; background: var(--tint2); border-top: var(--stroke-section) solid var(--gold); border-bottom: var(--stroke-section) solid var(--gold); }
   .gaps ul { margin: 6px 0 0; padding-left: 20px; }
-
-  ol.steps { padding-left: 22px; margin: 6px 0; }
+  ol.steps { margin: 6px 0; padding-left: 22px; }
   ol.steps li { margin-bottom: 6px; }
+  .note { font-size: 16px; color: var(--muted); }
+  footer { margin-top: auto; padding-top: 10px; font-size: 15px; color: var(--muted); border-top: var(--stroke-section) solid var(--gold); }
 
-  .note { font-size: .85rem; color: var(--muted); }
-  footer { margin-top: 26px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--parch-dark); padding-top: 10px; }
-  @media (max-width: 560px) { .page { padding: 18px 16px; } h1 { font-size: 1.5rem; } .trap-name { font-size: 1.6rem; } }
+  @media (max-width: 900px) {
+    /* one column: the choice, the trap, then the rules */
+    .app { display: flex; flex-direction: column; background: var(--paper); }
+    .settings { display: contents; }
+    .settings > * { margin: 0 16px; }
+    .settings > .choose { margin-top: 16px; }
+    .settings > .rules { order: 2; }
+    .settings > footer { order: 3; margin: 16px; }
+    .stage { order: 1; padding: 16px; }
+    .sheet { padding: 20px 14px; }
+    th, td { padding: 7px 6px; }
+  }
+  @media print {
+    .settings, .sheet-top button { display: none; }
+    .app { display: block; }
+    .frame { border: 0; padding: 0; }
+  }
 </style>
 </head>
 <body>
-<div class="page">
-  <h1>Simple Trap System</h1>
-  <p class="byline">A roller for ThinkDM's Simple Trap System (homebrew). Used at a D&amp;D 5.5e (2024) table.</p>
-
-  <div class="controls">
-    <button class="click" id="clickBtn" type="button">CLICK!</button>
-    <select id="pick" aria-label="Choose a specific trap">
-      <option value="">Or choose a trap (1d8)...</option>
-    </select>
+<!-- the top bar, the same in every tool (aeldara.css, aeldara.js) -->
+<header class="suite-bar">
+  <span class="suite-name">Duckweed's D&amp;D Tools</span>
+  <nav class="suite-nav" aria-label="The tools">
+    <a data-tool="drafter" href="https://dungeon.duckweed.dev/">Dungeon Drafter</a>
+    <a data-tool="roller" href="https://encounter.duckweed.dev/dist/">Encounter Roller</a>
+    <a data-tool="loot" href="https://loot.duckweed.dev/">Loot Generator</a>
+    <a data-tool="puzzle" href="https://puzzle.duckweed.dev/">Puzzle Maker (WIP)</a>
+    <a data-tool="town" href="https://town.duckweed.dev/">Town Builder</a>
+    <a data-tool="map" href="https://map.duckweed.dev/">Map Maker (WIP)</a>
+    <a data-tool="trap" href="https://bmg50barrett.github.io/Trap-Generator/" aria-current="page">Trap Generator</a>
+    <a data-tool="crit" href="https://bmg50barrett.github.io/Critical-Hits-and-Misses/">Critical Tables</a>
+  </nav>
+  <div class="suite-theme" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="parchment" aria-pressed="true">Parchment</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Lamplight</button>
   </div>
+</header>
+<div class="app">
+  <aside class="settings">
+    <section class="choose">
+      <h2>Trap</h2>
+      <label class="field">Choose a trap instead of rolling
+        <select id="pick"><option value="">Choose a trap (1d8)...</option></select></label>
+    </section>
+    <section class="rules">
+      <h2>How It Works</h2>
+    <p><strong>The "Click" rule.</strong> When the characters encounter a trap, the DM declares "CLICK!" Going around the table, the players say how their character reacts. That decision confers a bonus or penalty on the saving throw.</p>
+    <p><strong>Reactions.</strong> Brace, Jump, or Prone. Riskier choices give a greater chance of advantage with an equal risk of disadvantage. Prone is the riskiest option, Jump is the median, and Brace is the safest.</p>
+    <p><strong>Saves.</strong> A good reaction for the trap gives advantage. A bad reaction gives disadvantage. Any other reaction rolls normally. A "-" in the table means no reaction is good (or bad) for that trap.</p>
+    <p><strong>Lasting conditions.</strong> Failing the save by 5 or more adds a condition that lasts until a Long Rest or until corrected.</p>
+    </section>
+    <footer>
+    Based on <strong>ThinkDM's Simple Trap System</strong> by ThinkDM, a free homebrew supplement. This page reproduces only the game mechanics for table use. Restrained and Poisoned are standard conditions; see the 2024 Player's Handbook rules glossary for their effects.
+  </footer>
+  </aside>
 
-  <div id="result" class="card hidden" aria-live="polite">
+  <main class="stage">
+    <div class="sheet-top">
+      <div>
+        <h1>Trap Generator</h1>
+        <p class="byline">A roller for ThinkDM's Simple Trap System (homebrew). Used at a D&amp;D 5.5e (2024) table.</p>
+      </div>
+      <button class="click" id="clickBtn" type="button">CLICK!</button>
+    </div>
+    <div class="frame"><div class="sheet">
+  <div id="result" class="hidden" aria-live="polite">
     <div class="trap-head">
       <h2 class="trap-name" id="trapName"></h2>
       <span class="roll-tag" id="rollTag"></span>
@@ -154,27 +187,15 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Trap Table (1d8)</h2>
-    <div style="overflow-x:auto">
+      <h2>Trap Table (1d8)</h2>
+      <div class="wide">
     <table>
       <thead><tr><th>Roll</th><th>Trap</th><th>Save</th><th>Damage Type</th><th>Good</th><th>Bad</th><th>Condition (Fail by 5+)</th></tr></thead>
       <tbody id="fullTable"></tbody>
     </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>How It Works</h2>
-    <p><strong>The "Click" rule.</strong> When the characters encounter a trap, the DM declares "CLICK!" Going around the table, the players say how their character reacts. That decision confers a bonus or penalty on the saving throw.</p>
-    <p><strong>Reactions.</strong> Brace, Jump, or Prone. Riskier choices give a greater chance of advantage with an equal risk of disadvantage. Prone is the riskiest option, Jump is the median, and Brace is the safest.</p>
-    <p><strong>Saves.</strong> A good reaction for the trap gives advantage. A bad reaction gives disadvantage. Any other reaction rolls normally. A "-" in the table means no reaction is good (or bad) for that trap.</p>
-    <p><strong>Lasting conditions.</strong> Failing the save by 5 or more adds a condition that lasts until a Long Rest or until corrected.</p>
-  </div>
-
-  <footer>
-    Based on <strong>ThinkDM's Simple Trap System</strong> by ThinkDM, a free homebrew supplement. This page reproduces only the game mechanics for table use. Restrained and Poisoned are standard conditions; see the 2024 Player's Handbook rules glossary for their effects.
-  </footer>
+      </div>
+    </div></div>
+  </main>
 </div>
 
 <script>
@@ -236,7 +257,7 @@ function rollTrap() {
   crypto.getRandomValues(arr);
   const idx = arr[0] % 8;
   show(TRAPS[idx], true);
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  Aeldara.reveal($("result"));
 }
 
 
